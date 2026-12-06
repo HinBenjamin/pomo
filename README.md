@@ -78,7 +78,7 @@ pip install git+https://github.com/HinBenjamin/pomo.git
 git clone https://github.com/HinBenjamin/pomo.git
 cd pomo
 mkdir -p ~/.local/bin
-cp pomo ~/.local/bin/pomo
+cp pomo.py ~/.local/bin/pomo
 chmod +x ~/.local/bin/pomo
 ```
 

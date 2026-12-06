@@ -13,7 +13,7 @@ echo -e "${CYAN}${BOLD}🍅 Installation de pomo (Pomodoro CLI)...${RESET}"
 TARGET_DIR="$HOME/.local/bin"
 mkdir -p "$TARGET_DIR"
 
-INSTALL_URL="https://raw.githubusercontent.com/HinBenjamin/pomo/main/pomo"
+INSTALL_URL="https://raw.githubusercontent.com/HinBenjamin/pomo/main/pomo.py"
 TARGET_FILE="$TARGET_DIR/pomo"
 
 echo "Téléchargement depuis GitHub..."

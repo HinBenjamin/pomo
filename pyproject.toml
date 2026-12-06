@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pomo-cli"
-version = "1.0.0"
+version = "1.1.0"
 description = "Un minuteur Pomodoro en ligne de commande moderne et interactif avec suivi des sessions et statistiques."
 readme = "README.md"
 requires-python = ">=3.8"
@@ -26,6 +26,11 @@ classifiers = [
 
 [project.optional-dependencies]
 figlet = ["pyfiglet"]
+
+[project.urls]
+Homepage = "https://github.com/HinBenjamin/pomo"
+Repository = "https://github.com/HinBenjamin/pomo"
+Issues = "https://github.com/HinBenjamin/pomo/issues"
 
 [project.scripts]
 pomo = "pomo:main"

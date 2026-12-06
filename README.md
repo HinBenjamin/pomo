@@ -58,7 +58,17 @@ Le script installe l'exécutable `pomo` (et le lien symbolique `pomodoro`) dans 
 
 ---
 
-### Méthode 2 : Avec `pipx` ou `pip`
+### Méthode 2 : Homebrew (macOS / Linux)
+
+```bash
+brew install HinBenjamin/tap/pomo
+```
+
+> Sur Homebrew récent, si l'installation demande de faire confiance au tap : `brew trust HinBenjamin/tap`.
+
+---
+
+### Méthode 3 : Avec `pipx` ou `pip`
 
 ```bash
 pipx install git+https://github.com/HinBenjamin/pomo.git
@@ -72,7 +82,7 @@ pip install git+https://github.com/HinBenjamin/pomo.git
 
 ---
 
-### Méthode 3 : Installation manuelle
+### Méthode 4 : Installation manuelle
 
 ```bash
 git clone https://github.com/HinBenjamin/pomo.git

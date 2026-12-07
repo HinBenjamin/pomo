@@ -6,18 +6,9 @@
 
 Un minuteur Pomodoro élégant, moderne et interactif directement dans votre terminal, doté d'un affichage grand format en chiffres ASCII, d'un suivi visuel des sessions, de notifications système et d'un tableau de bord de statistiques.
 
-```text
-╭────────────────────────────────────────────────────────╮
-│  🍅 SESSION 1/4 • [Recherche & Code]                   │
-│  Progression : [▶] [ ] [ ] [ ]                         │
-╰────────────────────────────────────────────────────────╯
+![Démo de pomo : minuteur Pomodoro en grands chiffres ASCII](demo.gif)
 
-             _    _         _    _ 
-            / \  |_|   .   / \  / \
-            \_/   |    .   \_/  \_/
-
-       [Espace] Pause  •  [+] +1m  •  [-] -1m  •  [q] Quitter
-```
+> Le GIF est régénéré avec `vhs` : `HOME=$(mktemp -d) vhs demo.tape`.
 
 ---
 
@@ -68,23 +59,19 @@ brew install HinBenjamin/tap/pomo
 
 ---
 
-### Méthode 3 : Avec `pipx` ou `pip`
+### Méthode 3 : Avec `pipx` ou `pip` (depuis Git)
 
 ```bash
-pipx install focus-cli
+pipx install git+https://github.com/HinBenjamin/pomo.git
 ```
 
 ou :
 
 ```bash
-pip install focus-cli
+pip install git+https://github.com/HinBenjamin/pomo.git
 ```
 
-Depuis Git (dernière version non publiée) :
-
-```bash
-pipx install git+https://github.com/HinBenjamin/pomo.git
-```
+> Publication sur PyPI prévue sous le nom `focus-cli` (`pip install focus-cli`).
 
 ---
 

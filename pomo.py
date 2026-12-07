@@ -74,7 +74,7 @@ def render_big_digits(time_str: str) -> list[str]:
 
 def visible_width(s: str) -> int:
     clean = re.sub(r"\033\[[0-9;]*m", "", s)
-    return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") or ord(c) > 0x2600 else 1 for c in clean)
+    return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") else 1 for c in clean)
 
 def notify(title: str, message: str, sound: str = "Glass"):
     """Envoie une notification système (macOS / Linux)."""
@@ -155,8 +155,17 @@ def show_stats(daily_goal: int = 8):
         print(f"\n{C_MUTED}Aucune session enregistrée pour le moment.{C_RESET}\n")
         return
 
-    with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    try:
+        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, list):
+            raise ValueError("historique non valide")
+    except (OSError, ValueError):
+        print(f"\n{C_RED}Historique illisible : {HISTORY_FILE}{C_RESET}")
+        print(f"{C_MUTED}Corrige ce fichier JSON ou supprime-le pour repartir de zéro.{C_RESET}\n")
+        return
+
+    data = [s for s in data if isinstance(s, dict) and isinstance(s.get("duration", 25), int)]
 
     today_str = str(date.today())
     today_sessions = [s for s in data if s.get("date") == today_str]
@@ -175,7 +184,8 @@ def show_stats(daily_goal: int = 8):
 
     w = 58
     print(f"\n{C_CYAN}╭{'─' * (w - 2)}╮{C_RESET}")
-    print(f"{C_CYAN}│{C_RESET}  {C_BOLD}📊 TABLEAU DE BORD POMODORO{C_RESET}{' ' * (w - 31)}{C_CYAN}│{C_RESET}")
+    title = f"  {C_BOLD}📊 TABLEAU DE BORD POMODORO{C_RESET}"
+    print(f"{C_CYAN}│{C_RESET}{title}{' ' * (w - 2 - visible_width(title))}{C_CYAN}│{C_RESET}")
     print(f"{C_CYAN}├{'─' * (w - 2)}┤{C_RESET}")
     print(f"{C_CYAN}│{C_RESET}  {C_BOLD}📅 Aujourd'hui{C_RESET} : {C_GREEN}{C_BOLD}{today_count}{C_RESET} session(s)  •  {C_CYAN}{today_hours:.1f}h{C_RESET} ({today_minutes}m)")
     print(f"{C_CYAN}│{C_RESET}  {C_BOLD}🎯 Objectif   {C_RESET} : {bar} {C_BOLD}{pct}%{C_RESET} ({today_count}/{daily_goal})")
@@ -185,7 +195,10 @@ def show_stats(daily_goal: int = 8):
 
     if today_sessions:
         for s in today_sessions[-5:]:
-            dt = datetime.fromisoformat(s["timestamp"]).strftime("%H:%M")
+            try:
+                dt = datetime.fromisoformat(s["timestamp"]).strftime("%H:%M")
+            except (KeyError, ValueError):
+                dt = "--:--"
             task_name = s.get("task", "Focus")
             dur = s.get("duration", 25)
             print(f"{C_CYAN}│{C_RESET}    {C_MUTED}{dt}{C_RESET}  {C_GREEN}✓{C_RESET}  {C_WHITE}{task_name[:24]:<24}{C_RESET} {C_MUTED}({dur}m){C_RESET}")
@@ -245,7 +258,7 @@ def run_curses_timer(total_seconds: int, title_bar: str, cases_bar: str, is_brea
             banner_line1 = f"  {title_bar}  "
             banner_line2 = f"  Progression : {cases_bar}  "
             
-            box_w = max(len(banner_line1), len(banner_line2)) + 6
+            box_w = max(visible_width(banner_line1), visible_width(banner_line2)) + 6
             start_x = max(0, (w - box_w) // 2)
             
             color_accent = curses.color_pair(3) if is_break else curses.color_pair(1)
@@ -344,7 +357,9 @@ def main():
 
     # Prise en compte de --done et --start
     if args.done is not None:
-        completed_in_cycle = max(0, min(args.done, total_sessions - 1))
+        completed_in_cycle = min(max(0, args.done), total_sessions)
+        if completed_in_cycle >= total_sessions:
+            completed_in_cycle = 0
         save_state(completed_in_cycle)
         if args.record_done:
             for _ in range(args.done):

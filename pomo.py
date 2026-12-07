@@ -32,6 +32,88 @@ C_BOLD = "\033[1m"
 C_DIM = "\033[2m"
 C_RESET = "\033[0m"
 
+CONFIG_FILE = os.path.expanduser("~/.pomodoro_config.json")
+
+THEMES = {
+    "dark": {
+        "accent": "#5FAFFF", "text": "#E4E4E7", "muted": "#80808A",
+        "success": "#27C93F", "warn": "#FFBD2E", "error": "#FF5F56",
+    },
+    "light": {
+        "accent": "#0969DA", "text": "#1F2328", "muted": "#6E7781",
+        "success": "#1A7F37", "warn": "#9A6700", "error": "#CF222E",
+    },
+    "dracula": {
+        "accent": "#BD93F9", "text": "#F8F8F2", "muted": "#6272A4",
+        "success": "#50FA7B", "warn": "#F1FA8C", "error": "#FF5555",
+    },
+    "nord": {
+        "accent": "#88C0D0", "text": "#ECEFF4", "muted": "#4C566A",
+        "success": "#A3BE8C", "warn": "#EBCB8B", "error": "#BF616A",
+    },
+    "gruvbox": {
+        "accent": "#83A598", "text": "#EBDBB2", "muted": "#928374",
+        "success": "#B8BB26", "warn": "#FABD2F", "error": "#FB4934",
+    },
+}
+
+ACTIVE_THEME = "dark"
+
+
+def _rgb(hex_color: str) -> tuple:
+    h = hex_color.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def ansi(hex_color: str) -> str:
+    r, g, b = _rgb(hex_color)
+    return f"\033[38;2;{r};{g};{b}m"
+
+
+def hex_to_xterm(hex_color: str) -> int:
+    """Index xterm-256 le plus proche (cube 6x6x6 ou rampe de gris)."""
+    r, g, b = _rgb(hex_color)
+    if r == g == b:
+        if r < 8:
+            return 16
+        if r > 248:
+            return 231
+        return 232 + round((r - 8) / 247 * 24)
+    q = lambda v: round(v / 255 * 5)
+    return 16 + 36 * q(r) + 6 * q(g) + q(b)
+
+
+def apply_theme(name: str):
+    """Applique une palette aux sorties ANSI (les constantes C_* sont réassignées)."""
+    global ACTIVE_THEME, C_RED, C_GREEN, C_YELLOW, C_BLUE, C_PURPLE, C_CYAN, C_MUTED, C_WHITE
+    ACTIVE_THEME = name if name in THEMES else "dark"
+    t = THEMES[ACTIVE_THEME]
+    C_RED = ansi(t["error"])
+    C_GREEN = ansi(t["success"])
+    C_YELLOW = ansi(t["warn"])
+    C_BLUE = ansi(t["accent"])
+    C_PURPLE = ansi(t["accent"])
+    C_CYAN = ansi(t["accent"])
+    C_MUTED = ansi(t["muted"])
+    C_WHITE = ansi(t["text"])
+
+
+def load_config() -> dict:
+    try:
+        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_config(data: dict):
+    try:
+        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    except OSError:
+        pass
+
 STYLES = {
     "boxes": {"done": "[✓]", "active": "[▶]", "todo": "[ ]"},
     "blocks": {"done": "[■]", "active": "[▣]", "todo": "[ ]"},
@@ -75,6 +157,17 @@ def render_big_digits(time_str: str) -> list[str]:
 def visible_width(s: str) -> int:
     clean = re.sub(r"\033\[[0-9;]*m", "", s)
     return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") else 1 for c in clean)
+
+def clip_width(s: str, width: int) -> str:
+    """Tronque une chaîne à `width` colonnes visibles."""
+    out, used = "", 0
+    for char in s:
+        cw = 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+        if used + cw > width:
+            break
+        out += char
+        used += cw
+    return out
 
 def notify(title: str, message: str, sound: str = "Glass"):
     """Envoie une notification système (macOS / Linux)."""
@@ -217,14 +310,30 @@ def run_curses_timer(total_seconds: int, title_bar: str, cases_bar: str, is_brea
         stdscr.nodelay(True)
         stdscr.timeout(100)
 
-        # Initialisation couleurs curses
+        # Couleurs du thème actif (repli 8 couleurs si le terminal en a trop peu)
+        pairs = {}
         if curses.has_colors():
-            curses.start_color()
-            curses.use_default_colors()
-            curses.init_pair(1, curses.COLOR_RED, -1)
-            curses.init_pair(2, curses.COLOR_GREEN, -1)
-            curses.init_pair(3, curses.COLOR_CYAN, -1)
-            curses.init_pair(4, curses.COLOR_YELLOW, -1)
+            try:
+                curses.start_color()
+                curses.use_default_colors()
+            except Exception:
+                pass
+            fallback = {
+                "accent": curses.COLOR_CYAN, "success": curses.COLOR_GREEN,
+                "warn": curses.COLOR_YELLOW, "error": curses.COLOR_RED,
+                "muted": curses.COLOR_WHITE, "text": curses.COLOR_WHITE,
+            }
+            palette = THEMES.get(ACTIVE_THEME, THEMES["dark"])
+            for i, key in enumerate(("accent", "success", "warn", "error", "muted", "text"), 1):
+                color = hex_to_xterm(palette[key]) if curses.COLORS >= 256 else fallback[key]
+                try:
+                    curses.init_pair(i, color, -1)
+                    pairs[key] = curses.color_pair(i)
+                except Exception:
+                    pairs[key] = 0
+
+        def attr(key):
+            return pairs.get(key, 0)
 
         remaining = total_seconds
         last_tick = time.time()
@@ -249,56 +358,58 @@ def run_curses_timer(total_seconds: int, title_bar: str, cases_bar: str, is_brea
                 remaining = max(0, remaining - step)
                 last_tick = now
 
-            mins = remaining // 60
-            secs = remaining % 60
-            time_display = f"{mins:02d}:{secs:02d}"
+            time_display = f"{remaining // 60:02d}:{remaining % 60:02d}"
+            digits = render_big_digits(time_display)
+            if remaining <= 10:
+                digits_kind = "error"
+            elif paused:
+                digits_kind = "warn"
+            else:
+                digits_kind = "success" if is_break else "accent"
+
+            bar_w = 40
+            filled = int(round((1 - remaining / max(1, total_seconds)) * bar_w))
+            filled = max(0, min(bar_w, filled))
+
+            footer = "espace reprendre  •  +1m  •  −1m  •  q quitter" if paused \
+                else "espace pause  •  +1m  •  −1m  •  q quitter"
+
+            lines = [("", "text"), (title_bar, "text"), ("", "text")]
+            lines += [(line, digits_kind) for line in digits]
+            lines += [("", "text"),
+                      ([("█" * filled, "success"), ("░" * (bar_w - filled), "muted")], None),
+                      ("", "text"), (cases_bar, "text"), ("", "text"),
+                      (footer, "muted"), ("", "text")]
+
+            def line_text(entry):
+                text, _ = entry
+                return "".join(t for t, _ in text) if isinstance(text, list) else text
 
             stdscr.erase()
             h, w = stdscr.getmaxyx()
-
-            # 1. Bandeau supérieur avec titre et cases bien visibles
-            banner_line1 = f"  {title_bar}  "
-            banner_line2 = f"  Progression : {cases_bar}  "
-            
-            box_w = max(visible_width(banner_line1), visible_width(banner_line2)) + 6
-            start_x = max(0, (w - box_w) // 2)
-            
-            color_accent = curses.color_pair(3) if is_break else curses.color_pair(1)
+            inner = max(visible_width(line_text(entry)) for entry in lines)
+            box_w = min(max(10, w - 2), inner + 6)
+            box_h = len(lines) + 2
+            top = max(0, (h - box_h) // 2)
+            left = max(0, (w - box_w) // 2)
 
             try:
-                stdscr.addstr(1, start_x, "╭" + "─" * (box_w - 2) + "╮", color_accent)
-                stdscr.addstr(2, start_x, "│", color_accent)
-                stdscr.addstr(2, start_x + 2, banner_line1, curses.A_BOLD)
-                stdscr.addstr(2, start_x + box_w - 1, "│", color_accent)
-
-                stdscr.addstr(3, start_x, "│", color_accent)
-                stdscr.addstr(3, start_x + 2, banner_line2)
-                stdscr.addstr(3, start_x + box_w - 1, "│", color_accent)
-                stdscr.addstr(4, start_x, "╰" + "─" * (box_w - 2) + "╯", color_accent)
-            except Exception:
-                pass
-
-            # 2. Grands chiffres centrés
-            big_digits = render_big_digits(time_display)
-            digit_start_y = max(6, (h - len(big_digits)) // 2)
-            for i, line in enumerate(big_digits):
-                digit_x = max(0, (w - len(line)) // 2)
-                try:
-                    attr = curses.A_BOLD
-                    if remaining <= 10:
-                        attr |= curses.color_pair(1)
-                    elif paused:
-                        attr |= curses.color_pair(4)
-                    stdscr.addstr(digit_start_y + i, digit_x, line, attr)
-                except Exception:
-                    pass
-
-            # 3. Barre d'état inférieure
-            status = " [PAUSE - Espace pour reprendre] " if paused else " [Espace] Pause  •  [+] +1m  •  [-] -1m  •  [q] Quitter "
-            status_x = max(0, (w - len(status)) // 2)
-            try:
-                stdscr.addstr(min(h - 2, digit_start_y + len(big_digits) + 2), status_x, status, curses.A_DIM)
-            except Exception:
+                stdscr.addstr(top, left, "╭" + "─" * (box_w - 2) + "╮", attr("accent"))
+                for i, entry in enumerate(lines, 1):
+                    text, kind = entry
+                    segments = text if isinstance(text, list) else [(text, kind)]
+                    plain = "".join(t for t, _ in segments)
+                    x = left + 1 + max(0, (box_w - 2 - visible_width(plain)) // 2)
+                    stdscr.addstr(top + i, left, "│", attr("accent"))
+                    for seg_text, seg_kind in segments:
+                        seg_text = clip_width(seg_text, left + box_w - 1 - x)
+                        if seg_text:
+                            bold = 0 if seg_kind == "muted" else curses.A_BOLD
+                            stdscr.addstr(top + i, x, seg_text, attr(seg_kind) | bold)
+                            x += visible_width(seg_text)
+                    stdscr.addstr(top + i, left + box_w - 1, "│", attr("accent"))
+                stdscr.addstr(top + box_h - 1, left, "╰" + "─" * (box_w - 2) + "╯", attr("accent"))
+            except curses.error:
                 pass
 
             stdscr.refresh()
@@ -329,7 +440,14 @@ def main():
     parser.add_argument("--add", type=int, nargs="?", const=1, default=None, help="Ajoute N session(s) manuellement à l'historique")
     parser.add_argument("--record-done", action="store_true", help="Enregistre aussi les sessions de --done dans l'historique")
     parser.add_argument("--reset", action="store_true", help="Réinitialise le cycle de cases à 0")
+    parser.add_argument("--theme", choices=list(THEMES), default=None, help="Thème : dark, light, dracula, nord, gruvbox")
     args = parser.parse_args()
+
+    config = load_config()
+    apply_theme(args.theme or config.get("theme") or "dark")
+    if args.theme:
+        config["theme"] = ACTIVE_THEME
+        save_config(config)
 
     if args.stats:
         show_stats()

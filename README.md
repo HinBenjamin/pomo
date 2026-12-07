@@ -29,6 +29,7 @@ Un minuteur Pomodoro élégant, moderne et interactif directement dans votre ter
 - **Annonces vocales optionnelles (`--voice`)** : Synthèse vocale prévenant de la fin des sessions ou des pauses.
 - **Tableau de bord statistique (`--stats`)** : Total des heures de concentration, objectif du jour avec barre de progression et historique des tâches récentes.
 - **Cycles automatiques ou manuels** : Alternance automatique ou confirmée entre travail, pause courte et longue pause après un cycle complet.
+- **5 thèmes de couleurs** : `dark`, `light`, `dracula`, `nord`, `gruvbox`, appliqués au minuteur et aux écrans texte.
 
 ---
 
@@ -122,6 +123,26 @@ pomo -t "Rapport d'écologie" -w 30 -b 5
 | `pomo --reset` | Réinitialise l'avancement du cycle en cours à zéro |
 | `pomo --done 2` | Indique que 2 sessions ont déjà été faites |
 | `pomo --add 1 -t "Revue bibliographique"` | Ajoute manuellement une session à l'historique |
+| `pomo --theme dracula` | Change de thème (`dark`, `light`, `dracula`, `nord`, `gruvbox`) |
+
+---
+
+## 🎨 Thèmes
+
+```bash
+pomo --theme dracula
+```
+
+Cinq palettes : `dark` (défaut), `light`, `dracula`, `nord`, `gruvbox`. Le choix est mémorisé dans `~/.pomodoro_config.json` et s'applique aussi à `--stats` et aux invites. Le fond du terminal n'est jamais forcé, donc un thème sombre reste lisible sur fond clair (et inversement).
+
+| Thème | Idéal pour |
+|---|---|
+| `dark` | terminal sombre, accents bleus |
+| `light` | terminal clair, accents bleus |
+| `dracula` | fond sombre, accents violets |
+| `nord` | fond sombre, accents glacés |
+| `gruvbox` | fond sombre, accents chauds |
+
 
 ---
 

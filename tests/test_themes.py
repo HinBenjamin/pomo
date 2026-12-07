@@ -1,4 +1,6 @@
+import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -49,6 +51,35 @@ class ConfigTests(unittest.TestCase):
     def test_roundtrip(self):
         pomo.save_config({"theme": "nord"})
         self.assertEqual(pomo.load_config(), {"theme": "nord"})
+
+
+class CliTests(unittest.TestCase):
+    POMO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pomo.py")
+
+    def run_pomo(self, *args, home=None):
+        env = dict(os.environ)
+        if home:
+            env["HOME"] = home
+        return subprocess.run(
+            [sys.executable, self.POMO, *args],
+            capture_output=True, text=True, env=env, timeout=10,
+        )
+
+    def test_version(self):
+        result = self.run_pomo("--version")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn(f"pomo {pomo.VERSION}", result.stdout)
+
+    def test_goal_saved_in_config(self):
+        home = tempfile.mkdtemp()
+        result = self.run_pomo("--goal", "6", home=home)
+        self.assertEqual(result.returncode, 0)
+        with open(os.path.join(home, ".pomodoro_config.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["goal"], 6)
+
+    def test_goal_rejects_zero(self):
+        result = self.run_pomo("--goal", "0")
+        self.assertEqual(result.returncode, 2)
 
 
 if __name__ == "__main__":

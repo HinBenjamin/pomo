@@ -13,6 +13,7 @@ import curses
 import argparse
 import subprocess
 import json
+import shutil
 import unicodedata
 from datetime import datetime, date
 
@@ -33,6 +34,7 @@ C_DIM = "\033[2m"
 C_RESET = "\033[0m"
 
 CONFIG_FILE = os.path.expanduser("~/.pomodoro_config.json")
+VERSION = "1.2.1"
 
 THEMES = {
     "dark": {
@@ -170,20 +172,29 @@ def clip_width(s: str, width: int) -> str:
     return out
 
 def notify(title: str, message: str, sound: str = "Glass"):
-    """Envoie une notification système (macOS / Linux)."""
+    """Notification système ; cloche terminal si aucun canal n'a fonctionné."""
+    delivered = False
     try:
         if sys.platform == "darwin":
             escaped_title = title.replace('"', '\\"')
             escaped_msg = message.replace('"', '\\"')
             apple_script = f'display notification "{escaped_msg}" with title "{escaped_title}"'
-            subprocess.run(["osascript", "-e", apple_script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            result = subprocess.run(["osascript", "-e", apple_script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            delivered = result.returncode == 0
             sound_path = f"/System/Library/Sounds/{sound}.aiff"
             if os.path.exists(sound_path):
                 subprocess.run(["afplay", sound_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        elif sys.platform.startswith("linux"):
-            subprocess.run(["notify-send", title, message], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif sys.platform.startswith("linux") and shutil.which("notify-send"):
+            result = subprocess.run(["notify-send", title, message], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            delivered = result.returncode == 0
     except Exception:
-        pass
+        delivered = False
+    if not delivered:
+        try:
+            sys.stderr.write("\a")
+            sys.stderr.flush()
+        except Exception:
+            pass
 
 def speak(text: str):
     """Annonce vocale si disponible."""
@@ -336,7 +347,7 @@ def run_curses_timer(total_seconds: int, title_bar: str, cases_bar: str, is_brea
             return pairs.get(key, 0)
 
         remaining = total_seconds
-        last_tick = time.time()
+        last_tick = time.monotonic()  # monotonic : la mise en veille ne consomme pas le minuteur
         paused = False
 
         while remaining > 0:
@@ -345,14 +356,14 @@ def run_curses_timer(total_seconds: int, title_bar: str, cases_bar: str, is_brea
                 return False
             elif ch == ord(' '):
                 if paused:
-                    last_tick = time.time()  # ne pas décompter le temps passé en pause
+                    last_tick = time.monotonic()  # ne pas décompter le temps passé en pause
                 paused = not paused
             elif ch in (ord('+'), ord('=')):
                 remaining += 60
             elif ch == ord('-'):
                 remaining = max(1, remaining - 60)
 
-            now = time.time()
+            now = time.monotonic()
             if not paused and now - last_tick >= 1.0:
                 step = int(now - last_tick)
                 remaining = max(0, remaining - step)
@@ -441,6 +452,9 @@ def main():
     parser.add_argument("--record-done", action="store_true", help="Enregistre aussi les sessions de --done dans l'historique")
     parser.add_argument("--reset", action="store_true", help="Réinitialise le cycle de cases à 0")
     parser.add_argument("--theme", choices=list(THEMES), default=None, help="Thème : dark, light, dracula, nord, gruvbox")
+    parser.add_argument("--goal", type=int, default=None, help="Objectif de sessions par jour pour --stats (défaut: 8)")
+    parser.add_argument("--clear", action="store_true", help="Efface tout l'historique (avec confirmation)")
+    parser.add_argument("--version", action="version", version=f"pomo {VERSION}")
     args = parser.parse_args()
 
     config = load_config()
@@ -449,8 +463,32 @@ def main():
         config["theme"] = ACTIVE_THEME
         save_config(config)
 
-    if args.stats:
-        show_stats()
+    if args.goal is not None:
+        if args.goal < 1:
+            parser.error("--goal doit être un entier supérieur ou égal à 1")
+        config["goal"] = args.goal
+        save_config(config)
+    daily_goal = args.goal if args.goal is not None else config.get("goal", 8)
+    if not isinstance(daily_goal, int) or daily_goal < 1:
+        daily_goal = 8
+
+    if args.clear:
+        try:
+            answer = input(f"Supprimer définitivement l'historique ({HISTORY_FILE}) ? [y/N] ").strip().lower()
+        except EOFError:
+            answer = ""
+        if answer in ("y", "oui"):
+            try:
+                os.remove(HISTORY_FILE)
+                print(f"{C_GREEN}✓ Historique effacé.{C_RESET}")
+            except FileNotFoundError:
+                print(f"{C_MUTED}Aucun historique à effacer.{C_RESET}")
+        else:
+            print(f"{C_MUTED}Annulé.{C_RESET}")
+        return
+
+    if args.stats or args.goal is not None:
+        show_stats(daily_goal)
         return
 
     work_time = args.work_pos if args.work_pos is not None else args.work
@@ -461,7 +499,7 @@ def main():
         for _ in range(count):
             record_session(task, work_time)
         print(f"\n{C_GREEN}{C_BOLD}✓ {count} session(s) de {work_time}m ajoutée(s) à l'historique{C_RESET}" + (f" {C_MUTED}(Tâche : '{task}'){C_RESET}" if task else "") + ".")
-        show_stats()
+        show_stats(daily_goal)
         return
 
     if args.reset:

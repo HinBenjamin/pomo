@@ -124,6 +124,9 @@ pomo -t "Rapport d'écologie" -w 30 -b 5
 | `pomo --done 2` | Indique que 2 sessions ont déjà été faites |
 | `pomo --add 1 -t "Revue bibliographique"` | Ajoute manuellement une session à l'historique |
 | `pomo --theme dracula` | Change de thème (`dark`, `light`, `dracula`, `nord`, `gruvbox`) |
+| `pomo --goal 6` | Définit l'objectif quotidien de sessions (défaut : 8) |
+| `pomo --clear` | Efface tout l'historique, après confirmation |
+| `pomo --version` | Affiche la version installée |
 
 ---
 

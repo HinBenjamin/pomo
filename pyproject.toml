@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "focus-cli"
-version = "1.2.0"
+version = "1.2.1"
 description = "Un minuteur Pomodoro en ligne de commande moderne et interactif avec suivi des sessions et statistiques."
 readme = "README.md"
 requires-python = ">=3.8"

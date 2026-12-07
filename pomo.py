@@ -235,6 +235,8 @@ def run_curses_timer(total_seconds: int, title_bar: str, cases_bar: str, is_brea
             if ch in (ord('q'), ord('Q')):
                 return False
             elif ch == ord(' '):
+                if paused:
+                    last_tick = time.time()  # ne pas décompter le temps passé en pause
                 paused = not paused
             elif ch in (ord('+'), ord('=')):
                 remaining += 60

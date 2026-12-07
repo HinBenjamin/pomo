@@ -4,78 +4,76 @@
 [![Python: 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/)
 [![Platform: macOS / Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)]()
 
-Un minuteur Pomodoro élégant, moderne et interactif directement dans votre terminal, doté d'un affichage grand format en chiffres ASCII, d'un suivi visuel des sessions, de notifications système et d'un tableau de bord de statistiques.
+An interactive Pomodoro timer that lives in your terminal: big ASCII digits for the time left, visual session tracking, desktop notifications and a stats dashboard.
 
-![Démo de pomo : minuteur Pomodoro en grands chiffres ASCII](demo.gif)
+![pomo demo: Pomodoro timer with big ASCII digits](demo.gif)
 
-> Le GIF est régénéré avec `vhs` : `HOME=$(mktemp -d) vhs demo.tape`.
+> The GIF is regenerated with `vhs`: `HOME=$(mktemp -d) vhs demo.tape`.
 
 ---
 
-## ✨ Fonctionnalités
+## ✨ Features
 
-- **Interface interactive plein écran (Curses)** : Grand affichage numérique de l'heure en chiffres ASCII.
-- **Suivi visuel des sessions** : Barre de progression avec plusieurs styles disponibles :
-  - Cases : `[✓] [▶] [ ] [ ]`
-  - Blocs : `[■] [▣] [ ] [ ]`
-  - Points : `● ◐ ○ ○`
-  - Tomates : `🍅 ⏳ ⚪ ⚪`
-- **Contrôles en temps réel** :
-  - `Espace` : Mettre en pause / reprendre.
-  - `+` / `=` : Ajouter 1 minute à la session en cours.
-  - `-` : Retirer 1 minute.
-  - `q` : Quitter proprement.
-- **Notifications de bureau & alertes sonores** : Notifications système natives sur macOS (`osascript` / `afplay`) et Linux (`notify-send`).
-- **Annonces vocales optionnelles (`--voice`)** : Synthèse vocale prévenant de la fin des sessions ou des pauses.
-- **Tableau de bord statistique (`--stats`)** : Total des heures de concentration, objectif du jour avec barre de progression et historique des tâches récentes.
-- **Cycles automatiques ou manuels** : Alternance automatique ou confirmée entre travail, pause courte et longue pause après un cycle complet.
+- **Full-screen curses UI**: large ASCII digits for the countdown.
+- **Visual session tracking**: progress bar with several styles:
+  - Boxes: `[✓] [▶] [ ] [ ]`
+  - Blocks: `[■] [▣] [ ] [ ]`
+  - Dots: `● ◐ ○ ○`
+  - Tomatoes: `🍅 ⏳ ⚪ ⚪`
+- **Live controls**:
+  - `Space`: pause / resume.
+  - `+` / `=`: add 1 minute to the current session.
+  - `-`: remove 1 minute.
+  - `q`: quit cleanly.
+- **Desktop notifications & sounds**: native notifications on macOS (`osascript` / `afplay`) and Linux (`notify-send`).
+- **Optional voice announcements (`--voice`)**: speech when a session or a break ends.
+- **Stats dashboard (`--stats`)**: total focus hours, daily goal with a progress bar, and recent tasks.
+- **Automatic or manual cycles**: automatic or confirmed alternation between work, short break and long break.
 
 ---
 
 ## 🚀 Installation
 
-### Méthode 1 : Installation automatique en une ligne (Recommandé)
-
-Exécutez simplement cette commande dans votre terminal :
+### Option 1: one-line automatic install (recommended)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/HinBenjamin/pomo/main/install.sh | bash
 ```
 
-Le script installe l'exécutable `pomo` (et le lien symbolique `pomodoro`) dans `~/.local/bin/`.
+The script installs the `pomo` executable (and a `pomodoro` symlink) into `~/.local/bin/`.
 
 > [!NOTE]
-> Assurez-vous que `~/.local/bin` est dans votre `PATH` (ajoutez `export PATH="$HOME/.local/bin:$PATH"` à votre `~/.zshrc` ou `~/.bashrc` si nécessaire).
+> Make sure `~/.local/bin` is in your `PATH` (add `export PATH="$HOME/.local/bin:$PATH"` to your `~/.zshrc` or `~/.bashrc` if needed).
 
 ---
 
-### Méthode 2 : Homebrew (macOS / Linux)
+### Option 2: Homebrew (macOS / Linux)
 
 ```bash
 brew install HinBenjamin/tap/pomo
 ```
 
-> Sur Homebrew récent, si l'installation demande de faire confiance au tap : `brew trust HinBenjamin/tap`.
+> On recent Homebrew, if the install asks you to trust the tap: `brew trust HinBenjamin/tap`.
 
 ---
 
-### Méthode 3 : Avec `pipx` ou `pip` (depuis Git)
+### Option 3: `pipx` or `pip` (from Git)
 
 ```bash
 pipx install git+https://github.com/HinBenjamin/pomo.git
 ```
 
-ou :
+or:
 
 ```bash
 pip install git+https://github.com/HinBenjamin/pomo.git
 ```
 
-> Publication sur PyPI prévue sous le nom `focus-cli` (`pip install focus-cli`).
+> PyPI release planned under the name `focus-cli` (`pip install focus-cli`).
 
 ---
 
-### Méthode 4 : Installation manuelle
+### Option 4: manual install
 
 ```bash
 git clone https://github.com/HinBenjamin/pomo.git
@@ -87,53 +85,53 @@ chmod +x ~/.local/bin/pomo
 
 ---
 
-## 📖 Utilisation
+## 📖 Usage
 
-### Lancement standard
+### Standard run
 
 ```bash
 pomo
 ```
-> Démarre une session standard de 25 minutes de travail, suivie d'une pause de 5 minutes.
+> Starts a standard 25-minute work session, followed by a 5-minute break.
 
-### Spécifier les durées rapidement
+### Quick custom durations
 
 ```bash
-# 50 minutes de travail, 10 minutes de pause
+# 50 minutes of work, 10 minutes of break
 pomo 50 10
 ```
 
-### Associer un nom de projet / tâche
+### Attach a project / task name
 
 ```bash
-pomo -t "Rapport d'écologie" -w 30 -b 5
+pomo -t "Ecology report" -w 30 -b 5
 ```
 
-### Options utiles
+### Useful options
 
-| Commande | Description |
+| Command | Description |
 |---|---|
-| `pomo --stats` | Affiche le tableau de bord des statistiques et l'historique |
-| `pomo --style tomatoes` | Utilise les émojis tomates (`🍅 ⏳ ⚪`) |
-| `pomo --voice` | Active les annonces vocales en fin de session |
-| `pomo --auto` | Enchaîne automatiquement travail et pauses sans confirmation |
-| `pomo -n 6` | Configure un cycle de 6 sessions au lieu de 4 |
-| `pomo -l 20` | Définit la longue pause à 20 minutes |
-| `pomo --reset` | Réinitialise l'avancement du cycle en cours à zéro |
-| `pomo --done 2` | Indique que 2 sessions ont déjà été faites |
-| `pomo --add 1 -t "Revue bibliographique"` | Ajoute manuellement une session à l'historique |
+| `pomo --stats` | Show the stats dashboard and history |
+| `pomo --style tomatoes` | Use tomato emojis (`🍅 ⏳ ⚪`) |
+| `pomo --voice` | Enable voice announcements at the end of sessions |
+| `pomo --auto` | Chain work and breaks automatically, no confirmation |
+| `pomo -n 6` | Use 6 sessions per cycle instead of 4 |
+| `pomo -l 20` | Set the long break to 20 minutes |
+| `pomo --reset` | Reset the current cycle progress to zero |
+| `pomo --done 2` | Declare that 2 sessions are already done |
+| `pomo --add 1 -t "Literature review"` | Manually add a session to the history |
 
 ---
 
-## 📊 Tableau de bord statistique
+## 📊 Stats dashboard
 
-Pour voir vos statistiques du jour et votre historique cumulé :
+To see today's stats and your cumulative history:
 
 ```bash
 pomo --stats
 ```
 
-Exemple d'affichage :
+Sample output:
 
 ```text
 ╭────────────────────────────────────────────────────────╮
@@ -151,25 +149,25 @@ Exemple d'affichage :
 ╰────────────────────────────────────────────────────────╯
 ```
 
-Les données sont sauvegardées localement au format JSON dans `~/.pomodoro_history.json`.
+Data is stored locally as JSON in `~/.pomodoro_history.json`.
 
 ---
 
-## ⌨️ Raccourcis clavier (en session)
+## ⌨️ Keyboard shortcuts (during a session)
 
-| Touche | Action |
+| Key | Action |
 |---|---|
-| `Espace` | Mettre en pause ou reprendre le décompte |
-| `+` ou `=` | Ajouter 1 minute |
-| `-` | Retirer 1 minute |
-| `q` | Quitter la session |
+| `Space` | Pause or resume the countdown |
+| `+` or `=` | Add 1 minute |
+| `-` | Remove 1 minute |
+| `q` | Quit the session |
 
 ---
 
-## 📦 Dépendances optionnelles
+## 📦 Optional dependency
 
-Le programme utilise uniquement la bibliothèque standard de Python (`curses`, `argparse`, etc.).  
-Pour un rendu de police ASCII encore plus soigné, vous pouvez installer optionnellement `pyfiglet` :
+The program only uses the Python standard library (`curses`, `argparse`, etc.).  
+For an even nicer ASCII font, you can optionally install `pyfiglet`:
 
 ```bash
 pip install pyfiglet
@@ -177,6 +175,6 @@ pip install pyfiglet
 
 ---
 
-## 📄 Licence
+## 📄 License
 
-Ce projet est sous licence libre [MIT](LICENSE).
+This project is released under the [MIT](LICENSE) license.

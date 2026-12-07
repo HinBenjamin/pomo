@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pomo-cli"
+name = "focus-cli"
 version = "1.1.0"
 description = "Un minuteur Pomodoro en ligne de commande moderne et interactif avec suivi des sessions et statistiques."
 readme = "README.md"
@@ -12,7 +12,7 @@ license = { text = "MIT" }
 authors = [
     { name = "Benjamin Hin", email = "benjamin.hin@agrocampus-ouest.fr" }
 ]
-keywords = ["pomodoro", "cli", "terminal", "timer", "productivity", "focus"]
+keywords = ["pomodoro", "focus", "cli", "terminal", "timer", "productivity"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console :: Curses",

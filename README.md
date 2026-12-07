@@ -71,13 +71,19 @@ brew install HinBenjamin/tap/pomo
 ### Méthode 3 : Avec `pipx` ou `pip`
 
 ```bash
-pipx install git+https://github.com/HinBenjamin/pomo.git
+pipx install focus-cli
 ```
 
 ou :
 
 ```bash
-pip install git+https://github.com/HinBenjamin/pomo.git
+pip install focus-cli
+```
+
+Depuis Git (dernière version non publiée) :
+
+```bash
+pipx install git+https://github.com/HinBenjamin/pomo.git
 ```
 
 ---

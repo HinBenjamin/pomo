@@ -109,10 +109,17 @@ def load_config() -> dict:
         return {}
 
 
+def write_json(path: str, data, **dump_kwargs):
+    """Écriture atomique : un arrêt brutal ne laisse jamais un fichier à moitié écrit."""
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, **dump_kwargs)
+    os.replace(tmp, path)
+
+
 def save_config(data: dict):
     try:
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f)
+        write_json(CONFIG_FILE, data)
     except OSError:
         pass
 
@@ -232,8 +239,7 @@ def load_state() -> int:
 
 def save_state(completed_in_cycle: int):
     try:
-        with open(STATE_FILE, "w", encoding="utf-8") as f:
-            json.dump({"completed_in_cycle": completed_in_cycle, "date": str(date.today())}, f)
+        write_json(STATE_FILE, {"completed_in_cycle": completed_in_cycle, "date": str(date.today())})
     except Exception:
         pass
 
@@ -243,16 +249,18 @@ def record_session(task: str, duration_min: int):
         if os.path.exists(HISTORY_FILE):
             with open(HISTORY_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            if not isinstance(data, list):
+                raise ValueError("historique non valide")
         data.append({
             "timestamp": datetime.now().isoformat(),
             "date": str(date.today()),
             "task": task or "Focus",
             "duration": duration_min
         })
-        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-    except Exception:
-        pass
+        write_json(HISTORY_FILE, data, indent=2, ensure_ascii=False)
+    except (OSError, ValueError):
+        # l'historique existant n'est jamais écrasé ; on prévient au lieu de perdre la session en silence
+        sys.stderr.write(f"⚠️ Session non enregistrée : historique illisible ({HISTORY_FILE})\n")
 
 def show_stats(daily_goal: int = 8):
     if not os.path.exists(HISTORY_FILE):
@@ -456,6 +464,11 @@ def main():
     parser.add_argument("--clear", action="store_true", help="Efface tout l'historique (avec confirmation)")
     parser.add_argument("--version", action="version", version=f"pomo {VERSION}")
     args = parser.parse_args()
+
+    for name in ("work_pos", "break_pos", "work", "break_time", "long_break", "sessions", "add", "done", "start"):
+        value = getattr(args, name)
+        if value is not None and value < (0 if name == "done" else 1):
+            parser.error(f"{name.replace('_pos', '').replace('_', '-')} doit être un entier positif (reçu : {value})")
 
     config = load_config()
     apply_theme(args.theme or config.get("theme") or "dark")

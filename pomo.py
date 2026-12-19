@@ -34,7 +34,7 @@ C_DIM = "\033[2m"
 C_RESET = "\033[0m"
 
 CONFIG_FILE = os.path.expanduser("~/.pomodoro_config.json")
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 
 THEMES = {
     "dark": {

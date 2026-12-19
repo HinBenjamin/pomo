@@ -81,6 +81,40 @@ class CliTests(unittest.TestCase):
         result = self.run_pomo("--goal", "0")
         self.assertEqual(result.returncode, 2)
 
+    def test_durations_reject_zero_and_negative(self):
+        for args in (["0"], ["25", "0"], ["-w", "-5"], ["-n", "0"], ["--add", "0"]):
+            result = self.run_pomo(*args, home=tempfile.mkdtemp())
+            self.assertEqual(result.returncode, 2, args)
+
+    def test_add_records_history(self):
+        home = tempfile.mkdtemp()
+        result = self.run_pomo("--add", "2", "-t", "maths", home=home)
+        self.assertEqual(result.returncode, 0)
+        with open(os.path.join(home, ".pomodoro_history.json"), encoding="utf-8") as f:
+            history = json.load(f)
+        self.assertEqual([s["task"] for s in history], ["maths", "maths"])
+
+
+class HistoryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.old = pomo.HISTORY_FILE
+        pomo.HISTORY_FILE = os.path.join(self.tmp, "history.json")
+
+    def tearDown(self):
+        pomo.HISTORY_FILE = self.old
+
+    def test_corrupt_history_is_never_overwritten(self):
+        with open(pomo.HISTORY_FILE, "w") as f:
+            f.write("{oops")
+        pomo.record_session("x", 25)
+        with open(pomo.HISTORY_FILE) as f:
+            self.assertEqual(f.read(), "{oops")
+
+    def test_no_temp_file_left_behind(self):
+        pomo.record_session("x", 25)
+        self.assertEqual(os.listdir(self.tmp), ["history.json"])
+
 
 if __name__ == "__main__":
     unittest.main()

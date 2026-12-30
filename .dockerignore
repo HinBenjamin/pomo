@@ -1,0 +1,5 @@
+# Liste blanche : seuls les fichiers nécessaires au build
+*
+!pyproject.toml
+!README.md
+!pomo.py

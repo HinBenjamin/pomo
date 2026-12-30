@@ -88,6 +88,23 @@ chmod +x ~/.local/bin/pomo
 
 ---
 
+### Méthode 5 : Docker
+
+```bash
+git clone https://github.com/HinBenjamin/pomo.git
+cd pomo
+docker build -t pomo .
+docker run -it --rm -v pomo-data:/data -e TZ=Europe/Paris pomo
+```
+
+Les options se placent à la fin : `docker run -it --rm -v pomo-data:/data -e TZ=Europe/Paris pomo 50 10`.
+
+- `-v pomo-data:/data` conserve l'historique, le cycle en cours et la config.
+- `-e TZ=…` règle le fuseau horaire (UTC par défaut), utilisé pour les statistiques du jour.
+- Pas de notifications de bureau ni de `--voice` dans le conteneur : la cloche du terminal prend le relais.
+
+---
+
 ## 📖 Utilisation
 
 ### Lancement standard
